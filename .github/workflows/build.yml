@@ -13,6 +13,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Find project folder
+        id: find
+        run: |
+          f=$(find . -name build.gradle -not -path "./.git/*" | head -n 1)
+          if [ -z "$f" ]; then
+            echo "build.gradle NOT FOUND in repo"
+            exit 1
+          fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
@@ -23,11 +33,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare gradlew
+        working-directory: ${{ steps.find.outputs.dir }}
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
       - name: Build
+        working-directory: ${{ steps.find.outputs.dir }}
         run: ./gradlew build --no-daemon --stacktrace
 
       - name: Upload mod jar
@@ -35,6 +47,6 @@ jobs:
         with:
           name: QuickClient-Fabric
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            ${{ steps.find.outputs.dir }}/build/libs/*.jar
+            !${{ steps.find.outputs.dir }}/build/libs/*-sources.jar
           if-no-files-found: error
