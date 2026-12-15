@@ -13,14 +13,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Unzip if project is zipped
+        run: |
+          if [ -z "$(find . -name build.gradle -not -path './.git/*' | head -n 1)" ]; then
+            pick=""
+            for z in $(find . -maxdepth 2 -name '*.zip' -not -path './.git/*'); do
+              if unzip -l "$z" | grep -q "settings.gradle"; then pick="$z"; break; fi
+              [ -z "$pick" ] && pick="$z"
+            done
+            if [ -n "$pick" ]; then
+              echo "Unzipping $pick"
+              mkdir -p _project
+              unzip -q "$pick" -d _project
+            fi
+          fi
+
       - name: Find project folder
         id: find
         run: |
           f=$(find . -name build.gradle -not -path "./.git/*" | head -n 1)
           if [ -z "$f" ]; then
             echo "build.gradle NOT FOUND in repo"
+            ls -la
             exit 1
           fi
+          echo "Found: $f"
           echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 25
