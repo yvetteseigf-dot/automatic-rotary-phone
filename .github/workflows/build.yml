@@ -24,7 +24,8 @@ jobs:
             if [ -n "$pick" ]; then
               echo "Unzipping $pick"
               mkdir -p _project
-              unzip -q "$pick" -d _project
+              unzip -q "$pick" -d _project || true
+              chmod -R u+rwX,go+rX _project
             fi
           fi
 
